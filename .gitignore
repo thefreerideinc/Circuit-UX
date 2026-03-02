@@ -1,0 +1,121 @@
+# ======================================
+# OS & Editor
+# ======================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ======================================
+# Node / JS
+# ======================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+.pnp
+.pnp.js
+.cache/
+dist/
+build/
+.next/
+.nuxt/
+.output/
+
+# ======================================
+# Python
+# ======================================
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+.venv
+env/
+venv/
+*.egg-info/
+
+# ======================================
+# Go
+# ======================================
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+vendor/
+
+# ======================================
+# Media & Binary Assets (Desktop clutter)
+# ======================================
+*.mov
+*.mp4
+*.avi
+*.mkv
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.bmp
+*.tiff
+*.ico
+*.pdf
+*.sketch
+*.fig
+*.xd
+*.psd
+*.ai
+*.eps
+*.tar.gz
+*.zip
+*.dmg
+*.pkg
+
+# ======================================
+# Font files (committed to source if needed per-project)
+# ======================================
+# *.otf
+# *.ttf
+# *.woff
+# *.woff2
+
+# ======================================
+# Desktop-specific noise
+# ======================================
+Screenshots/
+Screen Recordings/
+Screenshot*/
+"Screen Recordings/"
+Documents/
+Design Assets/
+"Deg's Speed Lab/"
+Admin Account Management.pdf
+Driver Stats.pdf
+Fleet & Driver Monitoring.pdf
+Location Management.pdf
+Okta User Onboarding.pdf
+Partner Portal User Guide.pdf
+*.pdf
+
+# ======================================
+# Logs & temp
+# ======================================
+*.log
+*.tmp
+*.temp
+.env.local
+.env.*.local
+
+# ======================================
+# Git submodule lock files & pack
+# ======================================
+*.pack
+index.pack
