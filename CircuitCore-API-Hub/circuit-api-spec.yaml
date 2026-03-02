@@ -1,0 +1,2121 @@
+openapi: 3.0.3
+info:
+  title: Circuit API
+  description: |
+    # Circuit API Documentation
+    
+    ## Introduction
+    The Circuit API provides a unified interface for the Rider and Driver apps as well as the Admin Panel for Circuit Core. This API allows seamless communication between riders, drivers, and administrators.
+
+    ## Overview
+    The platform consists of three primary components:
+    
+    ### Rider API
+    Allows riders to authenticate, request rides, track ride status, and communicate updates with their assigned driver.
+
+    ### Driver API
+    Enables drivers to authenticate, receive ride requests, update ride status, and communicate with riders.
+
+    ### Admin API
+    Provides administrators with authentication, a comprehensive dashboard, and management tools to oversee rides, drivers, and riders. Admins can make updates, manage ride assignments, and review platform metrics.
+
+    ## Authentication
+    All API requests require Bearer Token authentication.
+    Tokens should be included in the Authorization header:
+
+    ```
+    Authorization: Bearer <your-token>
+    ```
+
+    ## Error Codes
+    | Status Code | Description |
+    | ----------- | ----------- |
+    | 200 | Success |
+    | 400 | Bad Request |
+    | 401 | Unauthorized (invalid or missing token) |
+    | 403 | Expected Failure (for business logic constraints) |
+    | 404 | Not Found |
+    | 500 | Internal Server Error |
+
+    ## Common Use Cases
+    ### Rider Actions
+    - Sign in / Sign up
+    - Request a ride
+    - Update payment method
+    - Cancel a ride
+
+    ### Driver Actions
+    - Sign in / Sign up
+    - Accept or decline ride requests
+    - Update ride status
+    - Communicate with riders
+
+    ### Admin Actions
+    - View platform metrics
+    - Manage rides and drivers
+    - Generate reports
+
+    ## Notes
+    - All endpoints are versioned and should follow the format: `/api/v1/...`
+    - Ensure proper handling of expected failures to prevent unexpected application behavior.
+    - For detailed request and response examples, refer to each individual endpoint within this collection.
+  version: 1.0.0
+  contact:
+    name: Circuit API Support
+    email: support@ridecircuit.com
+  license:
+    name: Proprietary
+    url: https://ridecircuit.com/license
+
+servers:
+  - url: https://api.ridecircuit.com/v1
+    description: Production server
+  - url: https://rider.tfrholdingscorp.com/v1
+    description: Rider test server
+  - url: https://driver.tfrholdingscorp.com/v1
+    description: Driver test server
+
+security:
+  - BearerAuth: []
+
+paths:
+  # Authentication Endpoints
+  /login:
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      description: Authenticate user with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /register:
+    post:
+      tags:
+        - Authentication
+      summary: User registration
+      description: Register a new user account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+        '400':
+          description: Invalid registration data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/google:
+    post:
+      tags:
+        - Authentication
+      summary: Google OAuth authentication
+      description: Authenticate user with Google OAuth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialAuthRequest'
+      responses:
+        '200':
+          description: Google authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialAuthResponse'
+  
+  /auth/facebook:
+    post:
+      tags:
+        - Authentication
+      summary: Facebook OAuth authentication
+      description: Authenticate user with Facebook OAuth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialAuthRequest'
+      responses:
+        '200':
+          description: Facebook authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialAuthResponse'
+
+  /auth/apple:
+    post:
+      tags:
+        - Authentication
+      summary: Apple OAuth authentication
+      description: Authenticate user with Apple OAuth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialAuthRequest'
+      responses:
+        '200':
+          description: Apple authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialAuthResponse'
+
+  /forgot-password:
+    post:
+      tags:
+        - Authentication
+      summary: Request password reset
+      description: Send password reset email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '200':
+          description: Password reset email sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForgotPasswordResponse'
+
+  /forgot-password/verify:
+    post:
+      tags:
+        - Authentication
+      summary: Verify password reset code
+      description: Verify password reset code from email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailVerifyRequest'
+      responses:
+        '200':
+          description: Password reset code verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailVerifyResponse'
+
+  /change-password:
+    post:
+      tags:
+        - Authentication
+      summary: Change user password
+      description: Change user password with reset code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: Password changed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangePasswordResponse'
+
+  /phone-pincode:
+    post:
+      tags:
+        - Authentication
+      summary: Send phone verification code
+      description: Send verification code to phone number
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhonePincodeRequest'
+      responses:
+        '200':
+          description: Verification code sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhonePincodeResponse'
+
+  /phone-verify:
+    post:
+      tags:
+        - Authentication
+      summary: Verify phone number
+      description: Verify phone number with code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneVerifyRequest'
+      responses:
+        '200':
+          description: Phone number verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhoneVerifyResponse'
+
+  /email-verify:
+    post:
+      tags:
+        - Authentication
+      summary: Verify email address
+      description: Verify email address with code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailVerificationRequest'
+      responses:
+        '200':
+          description: Email address verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailVerificationResponse'
+
+  /send-email-verification:
+    post:
+      tags:
+        - Authentication
+      summary: Send email verification
+      description: Send verification email to user
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailVerificationReqRequest'
+      responses:
+        '200':
+          description: Verification email sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailVerificationRequestResponse'
+
+  /logout:
+    post:
+      tags:
+        - Authentication
+      summary: User logout
+      description: Logout user and invalidate session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+
+  # User Management Endpoints
+  /user:
+    get:
+      tags:
+        - User Management
+      summary: Get user profile
+      description: Get current user profile information
+      responses:
+        '200':
+          description: User profile retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+    put:
+      tags:
+        - User Management
+      summary: Update user profile
+      description: Update current user profile information
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: User profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateUserResponse'
+    delete:
+      tags:
+        - User Management
+      summary: Delete user account
+      description: Delete current user account
+      responses:
+        '200':
+          description: User account deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+  
+  # Admin Endpoints (from FreeRideAdmin analysis)
+  /v1/zombies:
+    get:
+      tags:
+        - Admin
+      summary: Get zombies
+      description: Get zombies
+      responses:
+        '200':
+          description: Zombies retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Zombie'
+  /v1/dashboard/drivers:
+    get:
+      tags:
+        - Admin
+      summary: Get dashboard drivers
+      description: Get dashboard drivers
+      responses:
+        '200':
+          description: Dashboard drivers retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DashboardDriver'
+  /v1/dashboard/requests:
+    get:
+      tags:
+        - Admin
+      summary: Get dashboard requests
+      description: Get dashboard requests
+      responses:
+        '200':
+          description: Dashboard requests retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DashboardRequest'
+  /v1/dashboard/rides:
+    get:
+      tags:
+        - Admin
+      summary: Get dashboard rides
+      description: Get dashboard rides
+      responses:
+        '200':
+          description: Dashboard rides retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DashboardRide'
+  /v1/metrics:
+    get:
+      tags:
+        - Admin
+      summary: Get metrics
+      description: Get metrics
+      responses:
+        '200':
+          description: Metrics retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardMetrics'
+  /v1/reports/signS3:
+    post:
+      tags:
+        - Admin
+      summary: Sign S3
+      description: Sign S3
+      responses:
+        '200':
+          description: S3 signed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3PresignedUrlResponse'
+
+
+
+  # Driver Management Endpoints
+  /driver:
+    get:
+      tags:
+        - Driver Management
+      summary: Get driver profile
+      description: Get current driver profile information
+      responses:
+        '200':
+          description: Driver profile retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverResponse'
+    put:
+      tags:
+        - Driver Management
+      summary: Update driver profile
+      description: Update current driver profile information
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Driver profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateUserResponse'
+
+  /driver/status:
+    get:
+      tags:
+        - Driver Management
+      summary: Get driver status
+      description: Get current driver status and availability
+      responses:
+        '200':
+          description: Driver status retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverStatusResponse'
+    post:
+      tags:
+        - Driver Management
+      summary: Update driver status
+      description: Update driver status and availability
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostDriverStatusRequest'
+      responses:
+        '200':
+          description: Driver status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverStatusResponse'
+
+  /driver/location:
+    put:
+      tags:
+        - Driver Management
+      summary: Update driver location
+      description: Update driver's current location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetLocationRequest'
+      responses:
+        '200':
+          description: Driver location updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetLocationResponse'
+
+  /driver/tips:
+    get:
+      tags:
+        - Driver Management
+      summary: Get driver tips
+      description: Get driver's tip history
+      responses:
+        '200':
+          description: Driver tips retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GetTipsResponse'
+
+  /drivers/logged-in:
+    get:
+      tags:
+        - Driver Management
+      summary: Get logged in drivers
+      description: Get list of currently logged in drivers
+      responses:
+        '200':
+          description: Logged in drivers retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DriverResponse'
+
+  /drivers/logged-out:
+    get:
+      tags:
+        - Driver Management
+      summary: Get logged out drivers
+      description: Get list of recently logged out drivers
+      responses:
+        '200':
+          description: Logged out drivers retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfflineDriversResponse'
+
+  /driver/start-shift:
+    post:
+      tags:
+        - Driver Management
+      summary: Start driver shift
+      description: Start a driver's work shift
+      responses:
+        '200':
+          description: Driver shift started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftStatus'
+  /driver/end-shift:
+    post:
+      tags:
+        - Driver Management
+      summary: End driver shift
+      description: End a driver's work shift
+      responses:
+        '200':
+          description: Driver shift ended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftStatus'
+  /driver/change-shift:
+    put:
+      tags:
+        - Driver Management
+      summary: Change driver shift
+      description: Change a driver's current shift
+      responses:
+        '200':
+          description: Driver shift changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftStatus'
+
+  # Ride Management Endpoints
+  /ride/request:
+    post:
+      tags:
+        - Ride Management
+      summary: Request a ride
+      description: Request a new ride as a rider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestRideRequest'
+      responses:
+        '201':
+          description: Ride request created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRideResponse'
+
+  /ride/request/cancel:
+    post:
+      tags:
+        - Ride Management
+      summary: Cancel ride request
+      description: Cancel a pending ride request
+      responses:
+        '200':
+          description: Ride request cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelRequestRideResponse'
+
+  /ride/request/confirm:
+    post:
+      tags:
+        - Ride Management
+      summary: Confirm ride request
+      description: Confirm a ride request with payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmRequestRideRequest'
+      responses:
+        '200':
+          description: Ride request confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmRequestRideResponse'
+
+  /ride/request/payment-authorization:
+    post:
+      tags:
+        - Ride Management
+      summary: Validate ride request payment
+      description: Validate payment authorization for ride request
+      responses:
+        '200':
+          description: Payment authorization validated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRideResponse'
+
+  /ride/hail:
+    post:
+      tags:
+        - Ride Management
+      summary: Hail a ride
+      description: Hail a ride as a driver
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RideHailRequest'
+      responses:
+        '201':
+          description: Ride hailed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RideHailResponse'
+  /ride/fixed-route-hail:
+    post:
+      tags:
+        - Ride Management
+      summary: Hail a fixed route ride
+      description: Hail a fixed route ride as a driver
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RideHailRequest' # Assuming same schema as regular hail
+      responses:
+        '201':
+          description: Fixed route ride hailed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RideHailResponse'
+  /ride/{id}/fixed-route-dropoff:
+    put:
+      tags:
+        - Ride Management
+      summary: Mark fixed route dropoff
+      description: Mark dropoff for a fixed route ride
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Ride ID
+      responses:
+        '200':
+          description: Fixed route dropoff confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateRideResponse'
+
+  /ride:
+    put:
+      tags:
+        - Ride Management
+      summary: Update ride
+      description: Update ride information
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Ride ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutRideRequest'
+      responses:
+        '200':
+          description: Ride updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PutRideResponse'
+
+  /ride/{id}/cancel:
+    put:
+      tags:
+        - Ride Management
+      summary: Cancel ride
+      description: Cancel an active ride
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Ride ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRideRequest'
+      responses:
+        '200':
+          description: Ride cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateRideResponse'
+
+  /ride/{id}/pickup:
+    put:
+      tags:
+        - Ride Management
+      summary: Mark ride pickup
+      description: Mark that driver has picked up the rider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Ride ID
+      responses:
+        '200':
+          description: Ride pickup confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateRideResponse'
+
+  /ride/{id}/arrive:
+    put:
+      tags:
+        - Ride Management
+      summary: Mark driver arrival
+      description: Mark that driver has arrived at pickup location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Ride ID
+      responses:
+        '200':
+          description: Driver arrival confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateRideResponse'
+
+  /ride/{id}/complete:
+    put:
+      tags:
+        - Ride Management
+      summary: Complete ride
+      description: Mark ride as completed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Ride ID
+      responses:
+        '200':
+          description: Ride completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateRideResponse'
+
+  /ride/rating:
+    post:
+      tags:
+        - Ride Management
+      summary: Rate ride
+      description: Submit rating for completed ride
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RateRideRequest'
+      responses:
+        '200':
+          description: Ride rating submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateRideResponse'
+
+  # Ride Queries
+  /rides:
+    get:
+      tags:
+        - Ride Management
+      summary: Get rides
+      description: Get list of rides with optional filters
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+          description: Limit number of results
+        - name: status
+          in: query
+          schema:
+            type: integer
+          description: Filter by ride status
+      responses:
+        '200':
+          description: Rides retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RideResponse'
+
+  /rides/{id}:
+    get:
+      tags:
+        - Ride Management
+      summary: Get ride by ID
+      description: Get specific ride by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Ride ID
+      responses:
+        '200':
+          description: Ride retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RideResponse'
+
+  /rides/{id}/polyline:
+    get:
+      tags:
+        - Ride Management
+      summary: Get ride polyline
+      description: Get polyline data for ride route
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Ride ID
+      responses:
+        '200':
+          description: Ride polyline retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RidePolylineResponse'
+
+  /current-ride:
+    get:
+      tags:
+        - Ride Management
+      summary: Get current ride
+      description: Get current active ride for user
+      responses:
+        '200':
+          description: Current ride retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RideResponse'
+
+  /requests:
+    get:
+      tags:
+        - Ride Management
+      summary: Get ride requests
+      description: Get list of ride requests
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: integer
+          description: Filter by request status
+      responses:
+        '200':
+          description: Ride requests retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RequestRideResponse'
+  /rides/queue:
+    get:
+      tags:
+        - Ride Management
+      summary: Get ride queue
+      description: Get list of rides in the queue for a driver
+      responses:
+        '200':
+          description: Ride queue retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RideQueueItem'
+
+
+  # Fixed Stops Endpoints
+  /fixed-stops/{id}/pickup:
+    put:
+      tags:
+        - Fixed Stops
+      summary: Mark fixed stop pickup
+      description: Mark pickup at fixed stop location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Fixed stop ID
+      responses:
+        '200':
+          description: Fixed stop pickup confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateRideResponse'
+
+  /fixed-stops/{id}/arrive:
+    put:
+      tags:
+        - Fixed Stops
+      summary: Mark fixed stop arrival
+      description: Mark arrival at fixed stop location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Fixed stop ID
+      responses:
+        '200':
+          description: Fixed stop arrival confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateRideResponse'
+
+  /fixed-stops/{id}/complete:
+    put:
+      tags:
+        - Fixed Stops
+      summary: Complete fixed stop
+      description: Mark fixed stop as completed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Fixed stop ID
+      responses:
+        '200':
+          description: Fixed stop completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateRideResponse'
+  /fixed-stops/{id}/cancel:
+    put:
+      tags:
+        - Fixed Stops
+      summary: Cancel fixed stop
+      description: Cancel a fixed stop
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Fixed stop ID
+      responses:
+        '200':
+          description: Fixed stop cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateRideResponse'
+
+
+  # Payment Endpoints
+  /payment-settings:
+    get:
+      tags:
+        - Payments
+      summary: Get payment settings
+      description: Get payment settings for location
+      parameters:
+        - name: locationId
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Location ID
+      responses:
+        '200':
+          description: Payment settings retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSettingsResponse'
+
+  /payment-settings/setup:
+    post:
+      tags:
+        - Payments
+      summary: Setup payment method
+      description: Setup new payment method
+      responses:
+        '200':
+          description: Payment method setup initiated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSetupResponse'
+    delete:
+      tags:
+        - Payments
+      summary: Remove payment method
+      description: Remove payment method
+      parameters:
+        - name: locationId
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Location ID
+      responses:
+        '200':
+          description: Payment method removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSettingsResponse'
+
+  /payment/create:
+    post:
+      tags:
+        - Payments
+      summary: Create payment intent
+      description: Create payment intent for ride
+      responses:
+        '200':
+          description: Payment intent created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntentResponse'
+
+  /payment/capture:
+    post:
+      tags:
+        - Payments
+      summary: Capture payment
+      description: Capture authorized payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCaptureRequest'
+      responses:
+        '200':
+          description: Payment captured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentCaptureResponse'
+
+  /quote:
+    get:
+      tags:
+        - Payments
+      summary: Get ride quote
+      description: Get price quote for ride
+      parameters:
+        - name: origin
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Origin address
+        - name: destination
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Destination address
+        - name: passengers
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: Number of passengers
+        - name: isADA
+          in: query
+          schema:
+            type: boolean
+          description: ADA accessibility required
+      responses:
+        '200':
+          description: Ride quote retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentInformation'
+
+  # Tip Management
+  /tip:
+    post:
+      tags:
+        - Tips
+      summary: Request tip intent
+      description: Create tip intent for ride
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TipRequest'
+      responses:
+        '200':
+          description: Tip intent created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipIntentResponse'
+
+  /tip/confirm:
+    post:
+      tags:
+        - Tips
+      summary: Confirm tip
+      description: Confirm tip payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmRequestRideRequest'
+      responses:
+        '200':
+          description: Tip confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmRequestRideResponse'
+
+  /tip/cancel:
+    post:
+      tags:
+        - Tips
+      summary: Cancel tip
+      description: Cancel tip payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TipCancelationRequest'
+      responses:
+        '200':
+          description: Tip cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelRequestRideResponse'
+
+  # Promocode Management
+  /promocode:
+    post:
+      tags:
+        - Promocodes
+      summary: Add promocode
+      description: Apply promocode to account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromocodeRequest'
+      responses:
+        '200':
+          description: Promocode applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSettingsResponse'
+    delete:
+      tags:
+        - Promocodes
+      summary: Remove promocode
+      description: Remove applied promocode
+      responses:
+        '200':
+          description: Promocode removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSettingsResponse'
+
+  # Location Management
+  /locations:
+    get:
+      tags:
+        - Locations
+      summary: Get locations
+      description: Get list of available locations
+      parameters:
+        - name: latitude
+          in: query
+          schema:
+            type: number
+            format: float
+          description: User latitude
+        - name: longitude
+          in: query
+          schema:
+            type: number
+            format: float
+          description: User longitude
+        - name: radius
+          in: query
+          schema:
+            type: number
+            format: float
+          description: Search radius in miles
+      responses:
+        '200':
+          description: Locations retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LocationResponse'
+
+  /locations/{id}:
+    get:
+      tags:
+        - Locations
+      summary: Get location by ID
+      description: Get specific location by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Location ID
+      responses:
+        '200':
+          description: Location retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationResponse'
+
+  /location/{locationId}/payment-information:
+    get:
+      tags:
+        - Locations
+      summary: Get location payment info
+      description: Get payment information for location
+      parameters:
+        - name: locationId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Location ID
+        - name: origin
+          in: query
+          schema:
+            type: string
+          description: Origin address
+        - name: destination
+          in: query
+          schema:
+            type: string
+          description: Destination address
+      responses:
+        '200':
+          description: Location payment info retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationPaymentInfoResponse'
+
+  /location/{locationId}/flux:
+    get:
+      tags:
+        - Locations
+      summary: Get location flux
+      description: Get flux information for location
+      parameters:
+        - name: locationId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Location ID
+      responses:
+        '200':
+          description: Location flux retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FluxResponse'
+  /locations/{id}/fixed-routes:
+    get:
+      tags:
+        - Locations
+      summary: Get fixed routes for a location
+      description: Get fixed routes for a specific location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Location ID
+      responses:
+        '200':
+          description: Fixed routes retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FixedRoute'
+  /locations/{id}/shifts:
+    get:
+      tags:
+        - Locations
+      summary: Get shifts for a location
+      description: Get shifts for a specific location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Location ID
+      responses:
+        '200':
+          description: Shifts retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LocationShift'
+  /locations/{id}/fixed-routes/{routeId}:
+    get:
+      tags:
+        - Locations
+      summary: Get a specific fixed route for a location
+      description: Get a specific fixed route for a location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Location ID
+        - name: routeId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Route ID
+      responses:
+        '200':
+          description: Fixed route retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FixedRoute'
+
+
+  # Address Management
+  /address:
+    get:
+      tags:
+        - Addresses
+      summary: Get addresses
+      description: Get user's saved addresses
+      parameters:
+        - name: query
+          in: query
+          schema:
+            type: string
+          description: Search query for addresses
+      responses:
+        '200':
+          description: Addresses retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GetAddressesResponse'
+
+  # Stop Management
+  /stop:
+    get:
+      tags:
+        - Stops
+      summary: Get stop type
+      description: Get stop type information
+      parameters:
+        - name: latitude
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Stop latitude
+        - name: longitude
+          in: query
+          required: true
+          schema:
+            type: number
+            format: float
+          description: Stop longitude
+      responses:
+        '200':
+          description: Stop type retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StopTypeResponse'
+
+
+  # Vehicle Management
+  /vehicles:
+    get:
+      tags:
+        - Vehicles
+      summary: Get vehicles
+      description: Get driver's vehicles
+      parameters:
+        - name: driverId
+          in: query
+          schema:
+            type: string
+          description: Driver ID
+      responses:
+        '200':
+          description: Vehicles retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VehicleResponse'
+
+  /vehicle/check-in:
+    get:
+      tags:
+        - Vehicles
+      summary: Get check-in inspection
+      description: Get vehicle check-in inspection form
+      responses:
+        '200':
+          description: Check-in inspection retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionResponse'
+    post:
+      tags:
+        - Vehicles
+      summary: Submit check-in inspection
+      description: Submit vehicle check-in inspection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostCheckInInspectionRequest'
+      responses:
+        '200':
+          description: Check-in inspection submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverStatusResponse'
+
+  /vehicle/{id}/check-out:
+    get:
+      tags:
+        - Vehicles
+      summary: Get check-out inspection
+      description: Get vehicle check-out inspection form
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Vehicle ID
+      responses:
+        '200':
+          description: Check-out inspection retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionResponse'
+    post:
+      tags:
+        - Vehicles
+      summary: Submit check-out inspection
+      description: Submit vehicle check-out inspection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Vehicle ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostCheckOutInspectionRequest'
+      responses:
+        '200':
+          description: Check-out inspection submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverStatusResponse'
+
+  # Actions
+  /actions:
+    get:
+      tags:
+        - Actions
+      summary: Get actions
+      description: Get available actions for driver
+      responses:
+        '200':
+          description: Actions retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GetActionsResponse'
+
+  # Notifications
+  /notifications:
+    post:
+      tags:
+        - Notifications
+      summary: Register notifications
+      description: Register device for push notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterNotificationsRequest'
+      responses:
+        '200':
+          description: Notifications registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterNotificationsResponse'
+    delete:
+      tags:
+        - Notifications
+      summary: Delete notifications
+      description: Unregister device from push notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteNotificationsRequest'
+      responses:
+        '200':
+          description: Notifications unregistered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteNotificationsResponse'
+
+  # Reports
+  /report:
+    post:
+      tags:
+        - Reports
+      summary: Report ride
+      description: Submit ride report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRideRequest'
+      responses:
+        '200':
+          description: Ride report submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportRideResponse'
+
+  # Global Settings
+  /global-settings:
+    get:
+      tags:
+        - Settings
+      summary: Get global settings
+      description: Get global application settings
+      responses:
+        '200':
+          description: Global settings retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlobalSettingsResponse'
+
+  # FAQs
+  /faqs:
+    get:
+      tags:
+        - Support
+      summary: Get FAQs
+      description: Get frequently asked questions
+      responses:
+        '200':
+          description: FAQs retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FAQResponse'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # Authentication Schemas
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: User email address
+        password:
+          type: string
+          format: password
+          description: User password
+
+    LoginResponse:
+      type: object
+      required:
+        - id
+        - firstName
+        - lastName
+        - email
+        - zip
+        - dob
+        - isPhoneVerified
+        - accessToken
+      properties:
+        id:
+          type: string
+          description: User ID
+        firstName:
+          type: string
+          description: User first name
+        lastName:
+          type: string
+          description: User last name
+        email:
+          type: string
+          format: email
+          description: User email address
+        zip:
+          type: string
+          description: User zip code
+        gender:
+          type: string
+          description: User gender
+        dob:
+          type: string
+          format: date
+          description: Date of birth
+        phone:
+          type: string
+          description: User phone number
+        isPhoneVerified:
+          type: boolean
+          description: Phone verification status
+        google:
+          type: string
+          description: Google account ID
+        accessToken:
+          type: string
+          description: JWT access token
+      example:
+        id: "5f7b3b3b-3b3b-4b3b-8b3b-3b3b3b3b3b3b"
+        firstName: "John"
+        lastName: "Doe"
+        email: "rider@ridecircuit.com"
+        zip: "90210"
+        dob: "1990-01-01"
+        isPhoneVerified: true
+        accessToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+
+    RegisterRequest:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - email
+        - password
+        - zip
+        - dob
+      properties:
+        firstName:
+          type: string
+          description: User first name
+        lastName:
+          type: string
+          description: User last name
+        email:
+          type: string
+          format: email
+          description: User email address
+        password:
+          type: string
+          format: password
+          description: User password
+        zip:
+          type: string
+          description: User zip code
+        dob:
+          type: string
+          format: date
+          description: Date of birth
+        gender:
+          type: string
+          description: User gender
+
+    RegisterResponse:
+      type: object
+      required:
+        - id
+        - firstName
+        - lastName
+        - email
+        - zip
+        - dob
+        - isPhoneVerified
+      properties:
+        id:
+          type: string
+          description: User ID
+        firstName:
+          type: string
+          description: User first name
+        lastName:
+          type: string
+          description: User last name
+        email:
+          type: string
+          format: email
+          description: User email address
+        zip:
+          type: string
+          description: User zip code
+        dob:
+          type: string
+          format: date
+          description: Date of birth
+        isPhoneVerified:
+          type: boolean
+          description: Phone verification status
+
+    SocialAuthRequest:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          description: OAuth token from social provider
+
+    SocialAuthResponse:
+      type: object
+      required:
+        - id
+        - firstName
+        - lastName
+        - email
+        - accessToken
+      properties:
+        id:
+          type: string
+          description: User ID
+        firstName:
+          type: string
+          description: User first name
+        lastName:
+          type: string
+          description: User last name
+        email:
+          type: string
+          format: email
+          description: User email address
+        accessToken:
+          type: string
+          description: JWT access token
+
+    ForgotPasswordRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          description: User email address
+
+    ForgotPasswordResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Response message
+
+    EmailVerifyRequest:
+      type: object
+      required:
+        - email
+        - code
+      properties:
+        email:
+          type: string
+          format: email
+          description: User email address
+        code:
+          type: string
+          description: Verification code
+
+    EmailVerifyResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Response message
+
+    ChangePasswordRequest:
+      type: object
+      required:
+        - email
+        - code
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: User email address
+        code:
+          type: string
+          description: Verification code
+        password:
+          type: string
+          format: password
+          description: New password
+
+    Zombie:
+      type: object
+      properties:
+        id: { type: string, description: "Zombie identifier" }
+        status: { type: string, description: "Zombie status" }
+
+    DashboardDriver:
+      type: object
+      properties:
+        id: { type: string, description: "Driver ID" }
+        name: { type: string, description: "Driver name" }
+        status: { type: string, description: "Current status" }
+
+    DashboardRequest:
+      type: object
+      properties:
+        id: { type: string, description: "Request ID" }
+        riderId: { type: string, description: "Rider ID" }
+        status: { type: string, description: "Request status" }
+
+    DashboardRide:
+      type: object
+      properties:
+        id: { type: string, description: "Ride ID" }
+        driverId: { type: string, description: "Driver ID" }
+        riderId: { type: string, description: "Rider ID" }
+        status: { type: string, description: "Ride status" }
+
+    DashboardMetrics:
+      type: object
+      properties:
+        totalDrivers: { type: integer, description: "Total active drivers" }
+        totalRides: { type: integer, description: "Total completed rides" }
+        revenue: { type: number, description: "Total revenue" }
+
+    S3PresignedUrlResponse:
+      type: object
+      properties:
+        url: { type: string, description: "Presigned S3 URL" }
+        key: { type: string, description: "S3 object key" }
+
+    ShiftStatus:
+      type: object
+      properties:
+        status: { type: string, description: "Shift status (e.g. started, ended)" }
+        timestamp: { type: string, format: date-time, description: "Time of shift change" }
+
+    RideQueueItem:
+      type: object
+      properties:
+        queueId: { type: string, description: "Queue identifier" }
+        rideId: { type: string, description: "Ride ID" }
+        status: { type: string, description: "Queue status" }
+
+    FixedRoute:
+      type: object
+      properties:
+        routeId: { type: string, description: "Fixed route ID" }
+        name: { type: string, description: "Route name" }
+        stops: 
+          type: array
+          items:
+            type: string
+          description: "List of stop IDs"
+
+    LocationShift:
+      type: object
+      properties:
+        shiftId: { type: string, description: "Shift ID" }
+        locationId: { type: string, description: "Location ID" }
+        startTime: { type: string, format: date-time, description: "Shift start time" }
+        endTime: { type: string, format: date-time, description: "Shift end time" }

@@ -1,0 +1,28 @@
+# Redocly config for CircuitCore API Hub
+# https://redocly.com/docs/cli/configuration/
+
+apis:
+  circuitcore-hub:
+    root: ./circuit-core-api-hub.yaml
+    title: CircuitCore API Hub
+  circuit-api:
+    root: ./circuit-api-spec.yaml
+    title: Circuit API (Legacy paths)
+  circuit-mds:
+    root: ./circuit-mds-api-spec.yaml
+    title: Circuit MDS API
+
+theme:
+  colors:
+    primary:
+      main: "#1d8127"
+  typography:
+    fontFamily: "Montserrat, system-ui, sans-serif"
+    headings:
+      fontFamily: "Montserrat, system-ui, sans-serif"
+
+lint:
+  rules:
+    no-unused-schemas: off
+    operation-operationId: warn
+    no-$ref-siblings: warn

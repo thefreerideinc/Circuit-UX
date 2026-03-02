@@ -1,0 +1,367 @@
+openapi: 3.0.3
+info:
+  title: Circuit MDS API Variant
+  description: |
+    Mobility Data Specification (MDS) variant for Circuit's ride-sharing platform.
+    This API exposes relevant Circuit data aligned with MDS concepts for trips, events, and vehicles.
+  version: 1.0.0
+  contact:
+    name: Circuit MDS API Support
+    email: support@ridecircuit.com
+  license:
+    name: Proprietary
+    url: https://ridecircuit.com/license
+
+servers:
+  - url: https://api.ridecircuit.com/mds/v1
+    description: Production MDS server for Circuit
+
+paths:
+  /trips:
+    get:
+      tags:
+        - MDS Trips
+      summary: Get MDS-aligned trip data
+      description: Retrieves a list of MDS-aligned trip records based on Circuit's ride data.
+      parameters:
+        - name: start_time
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          description: Filter trips starting after this timestamp.
+        - name: end_time
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          description: Filter trips ending before this timestamp.
+        - name: provider_id
+          in: query
+          schema:
+            type: string
+          description: Filter by provider ID (defaults to Circuit's provider ID).
+          example: "circuit_mobility_provider"
+        - name: vehicle_id
+          in: query
+          schema:
+            type: string
+          description: Filter by specific vehicle ID.
+          example: "123-ABC"
+      responses:
+        '200':
+          description: A list of MDS-aligned trip objects.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MdsTrip'
+        '400':
+          description: Invalid request parameters.
+        '401':
+          description: Authentication required.
+
+  /vehicles:
+    get:
+      tags:
+        - MDS Vehicles
+      summary: Get MDS-aligned vehicle status data
+      description: Retrieves a list of MDS-aligned vehicle status records based on Circuit's vehicle data.
+      parameters:
+        - name: provider_id
+          in: query
+          schema:
+            type: string
+          description: Filter by provider ID (defaults to Circuit's provider ID).
+          example: "circuit_mobility_provider"
+        - name: vehicle_id
+          in: query
+          schema:
+            type: string
+          description: Filter by specific vehicle ID.
+          example: "v1v2v3v4-v5v6-7890-1234-567890abcdef"
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [available, on_trip, unavailable]
+          description: Filter by vehicle status.
+      responses:
+        '200':
+          description: A list of MDS-aligned vehicle objects.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MdsVehicle'
+        '400':
+          description: Invalid request parameters.
+        '401':
+          description: Authentication required.
+
+  /vehicles/{vehicle_id}/events:
+    get:
+      tags:
+        - MDS Events
+      summary: Get MDS-aligned vehicle events for a specific vehicle
+      description: Retrieves a list of MDS-aligned event records for a given vehicle.
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The ID of the vehicle to retrieve events for.
+          example: "v1v2v3v4-v5v6-7890-1234-567890abcdef"
+        - name: start_time
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Filter events after this timestamp.
+        - name: end_time
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Filter events before this timestamp.
+      responses:
+        '200':
+          description: A list of MDS-aligned vehicle event objects.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MdsVehicleEvent'
+        '400':
+          description: Invalid request parameters.
+        '401':
+          description: Authentication required.
+
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    MdsTrip:
+      type: object
+      description: "Represents a ride/trip event aligned with MDS Trip concepts."
+      properties:
+        trip_id:
+          type: string
+          description: "Unique identifier for the trip (Circuit's Ride ID)."
+          example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
+        provider_id:
+          type: string
+          description: "Unique identifier for the mobility service provider (Circuit)."
+          example: "circuit_mobility_provider"
+        provider_name:
+          type: string
+          description: "Name of the mobility service provider."
+          example: "Circuit"
+        vehicle_id:
+          type: string
+          description: "Identifier of the vehicle used for the trip (Circuit's Vehicle License Plate)."
+          example: "123-ABC" # Assuming licensePlate can be used as vehicle_id for MDS
+        vehicle_type:
+          type: string
+          description: "Type of vehicle used (e.g., scooter, bicycle, car)."
+          example: "car"
+        trip_start_time:
+          type: string
+          format: date-time
+          description: "Timestamp when the trip started."
+          example: "2025-11-20T10:00:00Z"
+        trip_end_time:
+          type: string
+          format: date-time
+          description: "Timestamp when the trip ended (if completed)."
+          example: "2025-11-20T10:30:00Z"
+        trip_duration:
+          type: integer
+          description: "Duration of the trip in seconds."
+          example: 1800 # 30 minutes
+        trip_distance:
+          type: number
+          format: float
+          description: "Distance of the trip in kilometers."
+          example: 5.5
+        start_location:
+          type: object
+          properties:
+            lat:
+              type: number
+              format: float
+              example: 34.0522
+            lng:
+              type: number
+              format: float
+              example: -118.2437
+            address:
+              type: string
+              example: "123 Main St, Anytown, USA"
+          description: "Geographic coordinates and address of the trip's start point."
+        end_location:
+          type: object
+          properties:
+            lat:
+              type: number
+              format: float
+              example: 34.0522
+            lng:
+              type: number
+              format: float
+              example: -118.2437
+            address:
+              type: string
+              example: "456 Oak Ave, Anytown, USA"
+          description: "Geographic coordinates and address of the trip's end point."
+        route:
+          type: string
+          description: "Encoded polyline string representing the trip's route."
+          example: "w`peF~{yvO?yB?gA?wB"
+        fare:
+          type: object
+          properties:
+            amount:
+              type: number
+              format: float
+              description: "Total fare amount in USD."
+              example: 12.34
+            currency:
+              type: string
+              example: "USD"
+          description: "Fare information for the trip."
+        rider_id:
+          type: string
+          description: "Identifier for the rider."
+          example: "5f7b3b3b-3b3b-4b3b-8b3b-3b3b3b3b3b3b"
+        driver_id:
+          type: string
+          description: "Identifier for the driver."
+          example: "d1d2d3d4-d5d6-7890-1234-567890abcdef"
+        ada_accessible:
+          type: boolean
+          description: "Indicates if the trip was ADA accessible."
+          example: false
+
+    MdsVehicleEvent:
+      type: object
+      description: "Represents a vehicle event aligned with MDS Event concepts."
+      properties:
+        event_type:
+          type: string
+          description: "Type of event (e.g., trip_start, trip_end, available, unavailable)."
+          example: "available"
+        event_type_reason:
+          type: string
+          description: "Reason for the event type (if applicable)."
+          example: "maintenance_required"
+        event_time:
+          type: string
+          format: date-time
+          description: "Timestamp of the event."
+          example: "2025-11-20T10:00:00Z"
+        telemetry:
+          type: object
+          properties:
+            lat:
+              type: number
+              format: float
+              example: 34.0522
+            lng:
+              type: number
+              format: float
+              example: -118.2437
+            speed:
+              type: number
+              format: float
+              description: "Speed in km/h."
+              example: 15.0
+            heading:
+              type: integer
+              description: "Heading in degrees (0-359)."
+              example: 90
+            timestamp:
+              type: string
+              format: date-time
+              example: "2025-11-20T10:00:00Z"
+          description: "Telemetry data at the time of the event."
+        vehicle_id:
+          type: string
+          description: "Identifier of the vehicle associated with the event."
+          example: "v1v2v3v4-v5v6-7890-1234-567890abcdef"
+        provider_id:
+          type: string
+          description: "Unique identifier for the mobility service provider (Circuit)."
+          example: "circuit_mobility_provider"
+
+    MdsVehicle:
+      type: object
+      description: "Represents a vehicle aligned with MDS Vehicle concepts."
+      properties:
+        vehicle_id:
+          type: string
+          description: "Unique identifier for the vehicle (Circuit's Vehicle ID or License Plate)."
+          example: "v1v2v3v4-v5v6-7890-1234-567890abcdef"
+        provider_id:
+          type: string
+          description: "Unique identifier for the mobility service provider (Circuit)."
+          example: "circuit_mobility_provider"
+        vehicle_type:
+          type: string
+          description: "Type of vehicle (e.g., scooter, bicycle, car)."
+          example: "car"
+        propulsion_type:
+          type: array
+          items:
+            type: string
+            enum: [human, electric, hybrid, combustion]
+          description: "Type of propulsion (e.g., electric, human)."
+          example: ["electric"]
+        current_status:
+          type: string
+          description: "Current status of the vehicle (e.g., available, on_trip, unavailable)."
+          example: "available"
+        battery_level:
+          type: number
+          format: float
+          description: "Current battery level (0-1) for electric vehicles."
+          example: 0.75
+        last_location:
+          type: object
+          properties:
+            lat:
+              type: number
+              format: float
+              example: 34.0522
+            lng:
+              type: number
+              format: float
+              example: -118.2437
+            timestamp:
+              type: string
+              format: date-time
+              example: "2025-11-20T10:45:00Z"
+          description: "Last reported location of the vehicle."
+        license_plate:
+          type: string
+          description: "Vehicle license plate number."
+          example: "123-ABC"
+tags:
+  - name: MDS Trips
+    description: Endpoints for retrieving Mobility Data Specification (MDS) trip data.
+  - name: MDS Vehicles
+    description: Endpoints for retrieving Mobility Data Specification (MDS) vehicle data.
+  - name: MDS Events
+    description: Endpoints for retrieving Mobility Data Specification (MDS) vehicle event data.

@@ -1,0 +1,19 @@
+{
+  "name": "circuitcore-api-hub",
+  "version": "1.0.0",
+  "description": "CircuitCore API documentation hub — Rider, Driver, Admin & MDS OpenAPI specs",
+  "private": true,
+  "scripts": {
+    "preview": "redocly preview-docs circuit-core-api-hub.yaml --port 8080",
+    "lint": "redocly lint circuit-core-api-hub.yaml circuit-api-spec.yaml circuit-mds-api-spec.yaml",
+    "lint:hub": "redocly lint circuit-core-api-hub.yaml",
+    "build": "redocly build-docs circuit-core-api-hub.yaml -o dist/circuit-core-api-hub.html",
+    "validate": "node validate.js"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^1.25.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
