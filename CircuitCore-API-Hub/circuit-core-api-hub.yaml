@@ -1,0 +1,1688 @@
+openapi: 3.1.0
+info:
+  title: CircuitCore API Hub
+  description: |
+    # Circuit API Documentation
+    
+    ## Introduction
+    The Circuit API provides a unified interface for the Rider and Driver apps as well as the Admin Panel for Circuit Core. This API allows seamless communication between riders, drivers, and administrators.
+
+    ## Overview
+    The platform consists of three primary components:
+    
+    ### Rider API
+    Allows riders to authenticate, request rides, track ride status, and communicate updates with their assigned driver.
+
+    ### Driver API
+    Enables drivers to authenticate, receive ride requests, update ride status, and communicate with riders.
+
+    ### Admin API
+    Provides administrators with authentication, a comprehensive dashboard, and management tools to oversee rides, drivers, and riders. Admins can make updates, manage ride assignments, and review platform metrics.
+
+    ## Authentication
+    All API requests require Bearer Token authentication.
+    Tokens should be included in the Authorization header:
+
+    ```
+    Authorization: Bearer <your-token>
+    ```
+
+    ## Error Codes
+    | Status Code | Description |
+    | ----------- | ----------- |
+    | 200 | Success |
+    | 400 | Bad Request |
+    | 401 | Unauthorized (invalid or missing token) |
+    | 403 | Expected Failure (for business logic constraints) |
+    | 404 | Not Found |
+    | 500 | Internal Server Error |
+
+    ## Common Use Cases
+    ### Rider Actions
+    - Sign in / Sign up
+    - Request a ride
+    - Update payment method
+    - Cancel a ride
+
+    ### Driver Actions
+    - Sign in / Sign up
+    - Accept or decline ride requests
+    - Update ride status
+    - Communicate with riders
+
+    ### Admin Actions
+    - View platform metrics
+    - Manage rides and drivers
+    - Generate reports
+
+    ## Notes
+    - All endpoints are versioned and should follow the format: `/api/v1/...`
+    - Ensure proper handling of expected failures to prevent unexpected application behavior.
+    - For detailed request and response examples, refer to each individual endpoint within this collection.
+  version: 1.0.0
+  contact:
+    name: Circuit Developer Support
+    email: developers@ridecircuit.com
+    url: https://developer.ridecircuit.com
+    description: For integration support, API keys, and enterprise inquiries, please contact the Circuit Developer Support team.
+
+servers:
+  - url: "http://localhost:3000"
+    description: Local Mock Server & API Hub
+  - url: "https://staging.api.ridecircuit.com"
+    description: Staging Environment
+
+tags:
+  - name: Rider
+    description: Endpoints for rider application including authentication, ride requests, and wallet management.
+  - name: Driver
+    description: Endpoints for driver application including shift management, location updates, and ride fulfillment.
+  - name: Admin
+    description: Endpoints for back-office administration, global settings, and user management.
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Enter your JWT Bearer token here.
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id: { type: string, example: "usr_99812" }
+        firstName: { type: string, example: "Jane" }
+        lastName: { type: string, example: "Doe" }
+        email: { type: string, format: email, example: "jane@example.com" }
+        phone: { type: string, example: "+15551234567" }
+
+    WalletTransaction:
+      type: object
+      description: Represents a monetary transaction in a user's wallet.
+      properties:
+        id: { type: string, example: "txn_8f73b1", description: "Unique transaction identifier" }
+        amount: { type: number, example: 15.00, description: "Transaction amount in USD" }
+        type: { type: string, enum: [credit, debit], description: "Direction of funds" }
+        tag: 
+          type: string
+          enum: [top-up, ride-payment, ride-refund, topup-refund, bonus, admin-credit, admin-debit]
+          description: "Categorisation tag for the transaction"
+        status: { type: string, enum: [pending, completed, failed, reversed], description: "Current status of the transaction" }
+        createdAt: { type: string, format: date-time, description: "Timestamp of creation" }
+
+    Location:
+      type: object
+      properties:
+        lat: { type: number, example: 38.6148 }
+        lng: { type: number, example: -77.3414 }
+        address: { type: string, example: "123 Circuit Way, Montclair, VA" }
+
+    Ride:
+      type: object
+      properties:
+        rideId: { type: string, example: "crct_101" }
+        status: { type: string, enum: [requested, accepted, arrived, in_progress, completed, cancelled] }
+        pickup: { $ref: '#/components/schemas/Location' }
+        destination: { $ref: '#/components/schemas/Location' }
+        fareEstimate: { type: number, example: 5.50 }
+
+paths:
+  # ==========================================
+  # RIDER ENDPOINTS
+  # ==========================================
+  /rider/auth/login:
+    post:
+      tags: [Rider]
+      summary: Rider Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        200:
+          description: Login Successful
+          content:
+            application/json:
+              example: 
+                token: "eyJhbGciOiJIUzI1NiIsInR..."
+                user: { id: "usr_123", firstName: "Alice" }
+
+  /rider/fetch:
+    get:
+      tags: [Rider]
+      summary: Fetch Rider Profile
+      security: [{ bearerAuth: [] }]
+      responses:
+        200:
+          description: Rider Profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+
+  /rider/wallet/transactions:
+    get:
+      tags: [Rider]
+      summary: Get Wallet Transactions
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: skip
+          in: query
+          schema: { type: integer, default: 0 }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 30 }
+      responses:
+        200:
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/WalletTransaction' }
+
+  /rider/ride/request:
+    post:
+      tags: [Rider]
+      summary: Request a New Ride
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pickup: { $ref: '#/components/schemas/Location' }
+                destination: { $ref: '#/components/schemas/Location' }
+                passengers: { type: integer, example: 2 }
+      responses:
+        201:
+          description: Ride Requested successfully
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ride' }
+
+  /rider/auth/register:
+    post:
+      tags: [Rider]
+      summary: Rider Signup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+                password: { type: string }
+                firstName: { type: string }
+                lastName: { type: string }
+      responses:
+        201:
+          description: Registration Successful
+
+  /rider/register/check-flow:
+    get:
+      tags: [Rider]
+      summary: Rider Check Auth Flow
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: Rider account status
+
+  /rider/auth/facebook:
+    post:
+      tags: [Rider]
+      summary: Rider Auth Facebook
+      responses:
+        200:
+          description: OK
+
+  /rider/auth/google:
+    post:
+      tags: [Rider]
+      summary: Rider Auth Google
+      responses:
+        200:
+          description: OK
+
+  /rider/auth/apple:
+    post:
+      tags: [Rider]
+      summary: Rider Auth Apple
+      responses:
+        200:
+          description: OK
+
+  /rider/phone-pincode:
+    post:
+      tags: [Rider]
+      summary: Request Phone Pincode
+      responses:
+        200:
+          description: OK
+
+  /rider/phone-verify:
+    post:
+      tags: [Rider]
+      summary: Verify Phone Pincode
+      responses:
+        200:
+          description: OK
+
+  /rider/forgot-password:
+    post:
+      tags: [Rider]
+      summary: Request Password Reset
+      responses:
+        200:
+          description: OK
+
+  /rider/forgot-password/verify:
+    post:
+      tags: [Rider]
+      summary: Verify Password Reset Code
+      responses:
+        200:
+          description: OK
+
+  /rider/change-password:
+    post:
+      tags: [Rider]
+      summary: Change Password
+      responses:
+        200:
+          description: OK
+
+  /rider/send-email-verification:
+    post:
+      tags: [Rider]
+      summary: Request Email Verification
+      responses:
+        200:
+          description: OK
+
+  /rider/email-verify:
+    post:
+      tags: [Rider]
+      summary: Verify Email
+      responses:
+        200:
+          description: OK
+
+  /rider/location/{id}/payment-information:
+    get:
+      tags: [Rider]
+      summary: Fetch Location Payment Information
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /rider/user:
+    put:
+      tags: [Rider]
+      summary: Update Rider Account Information
+      responses:
+        200:
+          description: OK
+    get:
+      tags: [Rider]
+      summary: Fetch Rider Profile
+      responses:
+        200:
+          description: OK
+
+  /rider/unsubscribe:
+    get:
+      tags: [Rider]
+      summary: Unsubscribe
+      responses:
+        200:
+          description: OK
+
+  /rider/logout:
+    post:
+      tags: [Rider]
+      summary: Rider Logout
+      responses:
+        200:
+          description: OK
+
+  /rider/locations:
+    get:
+      tags: [Rider]
+      summary: Locations Search
+      responses:
+        200:
+          description: OK
+
+  /rider/locations/{id}:
+    get:
+      tags: [Rider]
+      summary: Location Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /rider/address:
+    get:
+      tags: [Rider]
+      summary: Address Search
+      responses:
+        200:
+          description: OK
+
+  /rider/rides/{id}:
+    get:
+      tags: [Rider]
+      summary: Ride Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /rider/current-ride:
+    get:
+      tags: [Rider]
+      summary: Current Ride Fetch
+      responses:
+        200:
+          description: OK
+
+  /rider/rides/{id}/polyline:
+    get:
+      tags: [Rider]
+      summary: Ride Polyline
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /rider/ride/rating:
+    post:
+      tags: [Rider]
+      summary: Ride Rating
+      responses:
+        200:
+          description: OK
+
+  /rider/report:
+    post:
+      tags: [Rider]
+      summary: Ride Report
+      responses:
+        200:
+          description: OK
+
+  /rider/requests:
+    get:
+      tags: [Rider]
+      summary: Request List
+      responses:
+        200:
+          description: OK
+
+  /rider/rides:
+    get:
+      tags: [Rider]
+      summary: Rides History
+      responses:
+        200:
+          description: OK
+
+  /rider/global-settings:
+    get:
+      tags: [Rider]
+      summary: Global Settings
+      responses:
+        200:
+          description: OK
+
+  /rider/wallet/top-up/options:
+    get:
+      tags: [Rider]
+      summary: Wallet Top Up Options
+      responses:
+        200:
+          description: OK
+
+  /rider/notifications:
+    post:
+      tags: [Rider]
+      summary: Notifications Register
+      responses:
+        200:
+          description: OK
+
+  /rider/payment-settings:
+    get:
+      tags: [Rider]
+      summary: Payment Settings
+      responses:
+        200:
+          description: OK
+
+  /rider/payment-settings/setup:
+    post:
+      tags: [Rider]
+      summary: Setup Payment Method
+      responses:
+        200:
+          description: OK
+    delete:
+      tags: [Rider]
+      summary: Remove Payment Method
+      responses:
+        200:
+          description: OK
+
+  /rider/payment-settings/default:
+    put:
+      tags: [Rider]
+      summary: Set Default Payment Method
+      responses:
+        200:
+          description: OK
+
+  /rider/quote:
+    get:
+      tags: [Rider]
+      summary: Quote
+      responses:
+        200:
+          description: OK
+
+  /rider/promocode:
+    delete:
+      tags: [Rider]
+      summary: Remove Promocode
+      responses:
+        200:
+          description: OK
+    post:
+      tags: [Rider]
+      summary: Setup Promocode
+      responses:
+        200:
+          description: OK
+
+  /rider/fixed-stops:
+    get:
+      tags: [Rider]
+      summary: Fixed Stops
+      responses:
+        200:
+          description: OK
+
+  /rider/stop:
+    get:
+      tags: [Rider]
+      summary: Stops
+      responses:
+        200:
+          description: OK
+
+  /rider/tip:
+    post:
+      tags: [Rider]
+      summary: Create Tip
+      responses:
+        200:
+          description: OK
+
+  /rider/tip/confirm:
+    post:
+      tags: [Rider]
+      summary: Confirm Tip
+      responses:
+        200:
+          description: OK
+
+  /rider/tip/cancel:
+    post:
+      tags: [Rider]
+      summary: Cancel Tip
+      responses:
+        200:
+          description: OK
+
+  /rider/location/{id}/flux:
+    get:
+      tags: [Rider]
+      summary: Flux
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /rider/wallet/top-up:
+    post:
+      tags: [Rider]
+      summary: Wallet Top Up
+      responses:
+        200:
+          description: OK
+
+  /rider/wallet/top-up/confirm:
+    post:
+      tags: [Rider]
+      summary: Wallet Top Up Confirm
+      responses:
+        200:
+          description: OK
+
+  /rider/wallet/top-up/cancel:
+    post:
+      tags: [Rider]
+      summary: Wallet Top Up Cancel
+      responses:
+        200:
+          description: OK
+
+  /rider/payment-methods:
+    put:
+      tags: [Rider]
+      summary: Update payment method
+      security: [{ bearerAuth: [] }]
+      responses:
+        200:
+          description: Payment method updated
+
+  /rider/ride/{rideId}/cancel:
+    post:
+      tags: [Rider]
+      summary: Cancel a ride
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: rideId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: Ride cancelled
+
+  # ==========================================
+  # DRIVER ENDPOINTS
+  # ==========================================
+  /driver/ping:
+    get:
+      tags: [Driver]
+      summary: Ping
+      responses:
+        200:
+          description: OK
+
+  /driver/auth/login:
+    post:
+      tags: [Driver]
+      summary: Driver Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        200:
+          description: Login Successful
+
+  /driver/forgot-password:
+    post:
+      tags: [Driver]
+      summary: Driver Forgot Password
+      responses:
+        200:
+          description: OK
+
+  /driver/email-verify:
+    post:
+      tags: [Driver]
+      summary: Driver Email Verify
+      responses:
+        200:
+          description: OK
+
+  /driver/change-password:
+    post:
+      tags: [Driver]
+      summary: Driver Change Password
+      responses:
+        200:
+          description: OK
+
+  /driver:
+    put:
+      tags: [Driver]
+      summary: Driver Update
+      responses:
+        200:
+          description: OK
+    get:
+      tags: [Driver]
+      summary: Driver Fetch
+      responses:
+        200:
+          description: OK
+
+  /driver/ride/{id}:
+    put:
+      tags: [Driver]
+      summary: Ride Update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /driver/ride/{id}/arrive:
+    put:
+      tags: [Driver]
+      summary: Driver Arrive
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /driver/ride/{id}/cancel:
+    put:
+      tags: [Driver]
+      summary: Ride Cancel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /driver/ride/{id}/complete:
+    put:
+      tags: [Driver]
+      summary: Ride Complete (Drop Off)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /driver/ride/{id}/pickup:
+    put:
+      tags: [Driver]
+      summary: Ride PickUp
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /driver/fixed-stops/{id}/complete:
+    put:
+      tags: [Driver]
+      summary: FS Ride Complete (Drop off)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /driver/fixed-stops/{id}/arrive:
+    put:
+      tags: [Driver]
+      summary: FS Driver Arrive
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /driver/fixed-stops/{id}/pickup:
+    put:
+      tags: [Driver]
+      summary: FS Ride PickUp
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /driver/fixed-stops/{id}/cancel:
+    put:
+      tags: [Driver]
+      summary: FS Ride Cancel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /driver/ride/rating:
+    post:
+      tags: [Driver]
+      summary: Ride Rating
+      responses:
+        200:
+          description: OK
+
+  /driver/logout:
+    post:
+      tags: [Driver]
+      summary: Driver Logout
+      responses:
+        200:
+          description: OK
+
+  /driver/status:
+    get:
+      tags: [Driver]
+      summary: Driver Status
+      responses:
+        200:
+          description: OK
+    post:
+      tags: [Driver]
+      summary: Driver Status Update
+      responses:
+        200:
+          description: OK
+
+  /driver/locations:
+    get:
+      tags: [Driver]
+      summary: Locations List
+      responses:
+        200:
+          description: OK
+
+  /driver/location:
+    put:
+      tags: [Driver]
+      summary: Set Location
+      responses:
+        200:
+          description: OK
+
+  /driver/locations/{id}:
+    get:
+      tags: [Driver]
+      summary: Location Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /driver/rides/{id}:
+    get:
+      tags: [Driver]
+      summary: Ride Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /driver/rides/{id}/polyline:
+    get:
+      tags: [Driver]
+      summary: Ride Polyline
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /driver/rides:
+    get:
+      tags: [Driver]
+      summary: Rides History
+      responses:
+        200:
+          description: OK
+
+  /driver/rides/queue:
+    get:
+      tags: [Driver]
+      summary: Rides Queue
+      responses:
+        200:
+          description: OK
+
+  # ==========================================
+  # ADMIN ENDPOINTS
+  # ==========================================
+  /admin/settings/global:
+    get:
+      tags: [Admin]
+      summary: Fetch Global Settings
+      description: |
+        Retrieves global configuration parameters for the Circuit platform.
+        These settings dictate application-wide behaviours, including maintenance windows, baseline surge multipliers, and region availability.
+        Used by client applications to bootstrap initial state and adjust UI elements dynamically.
+      responses:
+        200:
+          description: System Configurations
+          content:
+            application/json:
+              example: 
+                maintenanceMode: false
+                surgeMultiplier: 1.2
+                supportedRegions: ["Montclair", "Lisboa", "Venice"]
+                minWalletBalance: 5.00
+
+  /admin/wallet/credit:
+    post:
+      tags: [Admin]
+      summary: Manually Credit a User's Wallet
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId: { type: string }
+                amount: { type: number }
+                reason: { type: string }
+      responses:
+        200:
+          description: Wallet credited successfully
+
+  /admin/metrics:
+    get:
+      tags: [Admin]
+      summary: View platform metrics
+      security: [{ bearerAuth: [] }]
+      responses:
+        200:
+          description: Platform metrics retrieved
+
+  /admin/drivers:
+    get:
+      tags: [Admin]
+      summary: Manage drivers
+      security: [{ bearerAuth: [] }]
+      responses:
+        200:
+          description: Drivers list retrieved
+    post:
+      tags: [Admin]
+      summary: Driver Create
+      responses:
+        200:
+          description: OK
+
+  /admin/rides:
+    get:
+      tags: [Admin]
+      summary: Manage rides
+      security: [{ bearerAuth: [] }]
+      responses:
+        200:
+          description: Rides list retrieved
+
+  /admin/reports:
+    post:
+      tags: [Admin]
+      summary: Generate reports
+      security: [{ bearerAuth: [] }]
+      responses:
+        200:
+          description: Report generated
+
+  /admin/vehicles:
+    get:
+      tags: [Admin]
+      summary: Vehicles List
+      responses:
+        200:
+          description: OK
+    post:
+      tags: [Admin]
+      summary: Vehicle Create
+      responses:
+        200:
+          description: OK
+
+  /admin/vehicles/{id}:
+    get:
+      tags: [Admin]
+      summary: Vehicle Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+    put:
+      tags: [Admin]
+      summary: Vehicle Update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+    delete:
+      tags: [Admin]
+      summary: Vehicle Delete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/vehicles/{id}/inspection:
+    post:
+      tags: [Admin]
+      summary: Vehicle Admin Inspection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/vehicles/types:
+    get:
+      tags: [Admin]
+      summary: Vehicle Type List
+      responses:
+        200:
+          description: OK
+    post:
+      tags: [Admin]
+      summary: Vehicle Type Create
+      responses:
+        200:
+          description: OK
+
+  /admin/vehicles/types/{id}:
+    get:
+      tags: [Admin]
+      summary: Vehicle Type Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+    put:
+      tags: [Admin]
+      summary: Vehicle Type Update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+    delete:
+      tags: [Admin]
+      summary: Vehicle Type Delete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/drivers/{id}/vehicle/detach:
+    post:
+      tags: [Admin]
+      summary: Detach Vehicle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/questions:
+    post:
+      tags: [Admin]
+      summary: Question List/Create
+      responses:
+        200:
+          description: OK
+    put:
+      tags: [Admin]
+      summary: Question Update
+      responses:
+        200:
+          description: OK
+
+  /admin/questions/{id}:
+    get:
+      tags: [Admin]
+      summary: Question Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+    put:
+      tags: [Admin]
+      summary: Question Delete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/inspection-forms:
+    get:
+      tags: [Admin]
+      summary: Inspection Form List
+      responses:
+        200:
+          description: OK
+    post:
+      tags: [Admin]
+      summary: Inspection Form Create
+      responses:
+        200:
+          description: OK
+    put:
+      tags: [Admin]
+      summary: Inspection Form Update/Delete
+      responses:
+        200:
+          description: OK
+
+  /admin/inspection-forms/{id}:
+    get:
+      tags: [Admin]
+      summary: Inspection Form Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/stats/pooling:
+    get:
+      tags: [Admin]
+      summary: Pooling stats
+      responses:
+        200:
+          description: OK
+
+  /admin/locations/{locationId}/zones:
+    put:
+      tags: [Admin]
+      summary: Zone Create
+      parameters:
+        - name: locationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+    get:
+      tags: [Admin]
+      summary: Zone List
+      parameters:
+        - name: locationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/locations/{locationId}/zones/{zoneId}:
+    put:
+      tags: [Admin]
+      summary: Zone Update
+      parameters:
+        - name: locationId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: zoneId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+    delete:
+      tags: [Admin]
+      summary: Zone Delete
+      parameters:
+        - name: locationId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: zoneId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/jobs:
+    get:
+      tags: [Admin]
+      summary: Job List
+      responses:
+        200:
+          description: OK
+    post:
+      tags: [Admin]
+      summary: Job Create
+      responses:
+        200:
+          description: OK
+
+  /admin/jobs/{id}:
+    get:
+      tags: [Admin]
+      summary: Job Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+    put:
+      tags: [Admin]
+      summary: Job Update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+    delete:
+      tags: [Admin]
+      summary: Job Delete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/sendTestMobileNotification:
+    post:
+      tags: [Admin]
+      summary: Send Test Mobile Notification
+      responses:
+        200:
+          description: OK
+
+  /admin/riders/{id}/wallet:
+    get:
+      tags: [Admin]
+      summary: Rider Wallet Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/rides/{id}/wallet/refund:
+    post:
+      tags: [Admin]
+      summary: Ride Wallet Refund
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/wallet/transactions:
+    get:
+      tags: [Admin]
+      summary: Wallet Transactions
+      responses:
+        200:
+          description: OK
+
+  /admin/wallet/transactions/failed-review-count:
+    get:
+      tags: [Admin]
+      summary: Wallet Failed Review Count
+      responses:
+        200:
+          description: OK
+
+  /admin/wallet/reconciliation-reports:
+    get:
+      tags: [Admin]
+      summary: Wallet Reconciliation Reports
+      responses:
+        200:
+          description: OK
+
+  /admin/wallet/csvtransactions:
+    get:
+      tags: [Admin]
+      summary: Wallet CSV Transactions
+      responses:
+        200:
+          description: OK
+
+  /admin:
+    get:
+      tags: [Admin]
+      summary: Admin Fetch
+      responses:
+        200:
+          description: OK
+    put:
+      tags: [Admin]
+      summary: Admin Update
+      responses:
+        200:
+          description: OK
+
+  /admin/sendTestEmail:
+    get:
+      tags: [Admin]
+      summary: Email Test
+      responses:
+        200:
+          description: OK
+
+  /admin/dashboard/rides:
+    get:
+      tags: [Admin]
+      summary: Dashboard Rides List
+      responses:
+        200:
+          description: OK
+
+  /admin/dashboard/drivers:
+    get:
+      tags: [Admin]
+      summary: Dashboard Drivers List
+      responses:
+        200:
+          description: OK
+
+  /admin/locations:
+    get:
+      tags: [Admin]
+      summary: Locations List
+      responses:
+        200:
+          description: OK
+    post:
+      tags: [Admin]
+      summary: Location Create
+      responses:
+        200:
+          description: OK
+
+  /admin/locations/{id}:
+    put:
+      tags: [Admin]
+      summary: Location Update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/advertisement:
+    post:
+      tags: [Admin]
+      summary: Location Ad Update
+      responses:
+        200:
+          description: OK
+
+  /admin/wallet/config:
+    get:
+      tags: [Admin]
+      summary: Wallet Config Fetch
+      responses:
+        200:
+          description: OK
+    put:
+      tags: [Admin]
+      summary: Wallet Config Create/Update
+      responses:
+        200:
+          description: OK
+
+  /admin/reports/{id}:
+    get:
+      tags: [Admin]
+      summary: Report Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/admins:
+    get:
+      tags: [Admin]
+      summary: Admins List
+      responses:
+        200:
+          description: OK
+    post:
+      tags: [Admin]
+      summary: Admin Create
+      responses:
+        200:
+          description: OK
+
+  /admin/admins/{id}:
+    get:
+      tags: [Admin]
+      summary: Admin Fetch (by ID)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+    put:
+      tags: [Admin]
+      summary: Admin Update (by ID)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/riders:
+    get:
+      tags: [Admin]
+      summary: Riders List
+      responses:
+        200:
+          description: OK
+
+  /admin/riders/{id}:
+    get:
+      tags: [Admin]
+      summary: Rider Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+
+  /admin/drivers/{id}:
+    get:
+      tags: [Admin]
+      summary: Driver Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+    put:
+      tags: [Admin]
+      summary: Driver Update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+  /admin/matching-rules:
+    get:
+      tags: [Admin]
+      summary: Matching Rules List
+      responses:
+        200:
+          description: OK
+
+  /admin/matching-rules/{id}:
+    get:
+      tags: [Admin]
+      summary: Matching Rule Fetch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: OK
+
+# ==========================================
+# WEBSOCKET (SOCKET.IO) EVENTS
+# ==========================================
+x-webhooks:
+  driverMoved:
+    description: >
+      **Direction:** Driver App -> Server -> Rider App 
+      Emitted by the Driver app every few seconds to broadcast GPS coordinates.
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              rideId: { type: string, example: "crct_101" }
+              lat: { type: number, example: 38.6148 }
+              lng: { type: number, example: -77.3414 }
+              bearing: { type: number, example: 45.0 }
+              speed: { type: number, example: 12.5 } 
+              
+  rideUpdates:
+    description: >
+      **Direction:** Server -> Rider/Driver Apps 
+      Emitted whenever a ride transitions to a new state (e.g., driver accepts, driver arrives, ride completes).
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              rideId: { type: string, example: "crct_101" }
+              status: { type: string, enum: [accepted, arrived, in_progress, completed, cancelled] }
+              timestamp: { type: string, format: date-time }
+
+  rideMessageReceived:
+    description: >
+      **Direction:** Rider App -> Server -> Driver App 
+      Emitted when a rider sends a message to the driver.
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ride: { type: string }
+              message: { type: string }
+              
+  rideCallRequested:
+    description: >
+      **Direction:** Rider App -> Server -> Driver App 
+      Emitted when a rider requests a call.
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ride: { type: string }
+
+  rideCancel:
+    description: >
+      **Direction:** Driver App -> Server -> Rider App 
+      Emitted when a driver cancels a ride.
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ride: { type: string }
+
+  rideCancelNoShow:
+    description: >
+      **Direction:** Driver App -> Server -> Rider App 
+      Emitted when a driver cancels a ride due to rider no-show.
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ride: { type: string }
+
+  ridePickUp:
+    description: >
+      **Direction:** Driver App -> Server -> Rider/Admin App 
+      Emitted when a driver picks up a rider.
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ride: { type: string }
+
+  rideComplete:
+    description: >
+      **Direction:** Driver App -> Server -> Rider/Admin App 
+      Emitted when a driver completes a ride.
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ride: { type: string }
